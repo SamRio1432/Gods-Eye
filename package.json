@@ -5,6 +5,8 @@
   "type": "module",
   "dependencies": {
     "@neondatabase/serverless": "^0.10.4",
+    "playwright-core": "^1.64.0-alpha-2026-09-14",
+    "vercel": "^69.10.0",
     "ws": "^8.22.0"
   }
 }
