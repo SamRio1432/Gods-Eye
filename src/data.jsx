@@ -255,9 +255,8 @@ async function fetchSubmarineCables() {
 // enough to parse with a plain split — the feed has no quoted or
 // comma-containing fields in practice.
 async function fetchNuclearReactors() {
-  const res = await fetch('https://raw.githubusercontent.com/cristianst85/GeoNuclearData/master/data/csv/denormalized/nuclear_power_plants.csv');
-  if (!res.ok) return [];
-  const text = await res.text();
+  const text = await safeFetch('https://raw.githubusercontent.com/cristianst85/GeoNuclearData/master/data/csv/denormalized/nuclear_power_plants.csv');
+  if (!text) return [];
   const lines = text.split(/\r?\n/);
   if (lines.length < 2) return [];
   const header = lines[0].split(',');
@@ -439,26 +438,6 @@ async function fetchSatellites() {
   return out;
 }
 
-function subscribeWikiEdits(onEdit) {
-  let es;
-  try { es = new EventSource('https://stream.wikimedia.org/v2/stream/recentchange'); }
-  catch(e){ return ()=>{}; }
-  es.onmessage = (ev) => {
-    try {
-      const d = JSON.parse(ev.data);
-      if (d.type !== 'edit') return;
-      if (!d.wiki?.endsWith('wiki')) return;
-      onEdit({
-        id: d.meta?.id || Math.random(), title: d.title, user: d.user,
-        wiki: d.wiki, url: d.meta?.uri, bot: d.bot, comment: d.comment||'',
-        time: d.timestamp*1000, kind:'wiki',
-      });
-    } catch {}
-  };
-  es.onerror = () => {};
-  return () => { try { es.close(); } catch {} };
-}
-
 const COUNTRY_POINTS = {
   US:[-98,39], GB:[-2,54], FR:[2,46], DE:[10,51], IT:[12,43], ES:[-4,40],
   CN:[104,35], JP:[138,36], KR:[127,37], IN:[79,22], RU:[90,62], BR:[-53,-10],
@@ -521,5 +500,5 @@ Object.assign(window, {
   fetchQuakes, fetchISS, fetchFlights, fetchEONET, fetchNHC, fetchKp, fetchAurora,
   fetchTsunamis, fetchInternetOutages, fetchSubmarineCables, fetchNuclearReactors,
   fetchPowerPlants, fetchNewsHotspots, fetchSatellites, propagateSats, loadSatcat,
-  subscribeWikiEdits, COUNTRY_POINTS,
+  COUNTRY_POINTS,
 });
