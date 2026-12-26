@@ -3,6 +3,7 @@
 // facilities. No post-filter needed.
 
 import { loadOverpassDataset } from './_overpass.js';
+import { guard } from './_security.js';
 
 export const config = { runtime: 'nodejs', maxDuration: 60 };
 

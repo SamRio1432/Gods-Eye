@@ -15,6 +15,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { guard } from './_security.js';
 
 export const config = { runtime: 'nodejs', maxDuration: 10 };
 
@@ -63,6 +64,7 @@ async function fetchAdsbdb(icao) {
 }
 
 export default async function handler(req, res) {
+  if (!guard(req, res)) return;
   const icao = (req.query?.icao || '').toString().toUpperCase().trim();
   if (!/^[A-Z]{3}$/.test(icao)) {
     res.status(400).json({ error: 'icao must be 3 letters' });

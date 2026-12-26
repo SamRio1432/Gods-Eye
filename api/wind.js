@@ -5,6 +5,7 @@
 // browsers share the data.
 
 export const config = { runtime: 'nodejs', maxDuration: 60 };
+import { guard } from './_security.js';
 
 // 5° global grid. 36 lat rows × 72 lon cols = 2 592 points. Chunked into
 // batches of ~900 for the multi-location API (URL length + response size).
@@ -131,6 +132,7 @@ async function buildGrid() {
 }
 
 export default async function handler(req, res) {
+  if (!guard(req, res)) return;
   const now = Date.now();
   const shouldRefresh = (!cache || now - cache.generatedAt > CACHE_TTL_MS)
                        && now >= nextRefreshAfter;

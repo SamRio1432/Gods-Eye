@@ -28,6 +28,7 @@
 import WebSocket from 'ws';
 import { shipDb, shipDbReady, ensureShipSchema, SHIP_RETENTION_DAYS } from './_ship-db.js';
 import { makeSources, fetchHotspot } from './_flight-sources.js';
+import { guard } from './_security.js';
 
 export const config = { runtime: 'nodejs', maxDuration: 300 };
 
@@ -540,6 +541,7 @@ function startFlightJobs() {
 // SSE handler — connects subscribers to both pipelines
 // =========================================================================
 export default function handler(req, res) {
+  if (!guard(req, res)) return;
   // Spin up background work once per warm instance. Each helper is
   // idempotent — the guards inside prevent double-start.
   connectShipUpstream();

@@ -25,6 +25,7 @@
 //     clients so only the first user pays the ADSBdb round-trip.
 
 export const config = { runtime: 'nodejs', maxDuration: 15 };
+import { guard } from './_security.js';
 
 const ADSBDB_BASE      = 'https://api.adsbdb.com/v0/callsign/';
 const ROUTE_CACHE_TTL  = 10 * 60 * 1000;
@@ -95,6 +96,7 @@ async function fetchRoute(callsign) {
 }
 
 export default async function handler(req, res) {
+  if (!guard(req, res)) return;
   const raw = (req.query?.callsign || '').toString().toUpperCase().trim();
   if (!/^[A-Z0-9]{3,10}$/.test(raw)) {
     res.status(400).json({ error: 'callsign required (alphanumeric 3–10 chars)' });

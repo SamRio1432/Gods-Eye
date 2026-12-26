@@ -26,6 +26,7 @@
 import zlib from 'node:zlib';
 
 export const config = { runtime: 'nodejs', maxDuration: 30 };
+import { guard } from './_security.js';
 
 const LASTUPDATE = 'http://data.gdeltproject.org/gdeltv2/lastupdate.txt';
 const SLOT_COUNT = 32;                        // 32 × 15 min = 8 hours
@@ -345,6 +346,7 @@ async function loadHotspots() {
 }
 
 export default async function handler(req, res) {
+  if (!guard(req, res)) return;
   try {
     if (!cached || Date.now() - cachedAt > TTL_MS) {
       await loadHotspots();

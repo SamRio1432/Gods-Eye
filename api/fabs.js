@@ -5,6 +5,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { guard } from './_security.js';
 
 export const config = { runtime: 'nodejs', maxDuration: 10 };
 

@@ -5,7 +5,8 @@
 // server-side sidesteps that and, as a bonus, lets us cache across
 // visitors (NHC only reissues advisories ~6-hourly, and the MapServer
 // cone/track queries are slow enough that shared caching is worth it).
-//
+
+import { guard } from './_security.js';
 // Upstream:
 //   1. https://www.nhc.noaa.gov/CurrentStorms.json
 //        → compact list of currently-active storms (Atlantic + E-Pacific

@@ -16,6 +16,7 @@
 import { loadOverpassDataset } from './_overpass.js';
 
 export const config = { runtime: 'nodejs', maxDuration: 90 };
+import { guard } from './_security.js';
 
 const QUERY = `
 [out:json][timeout:60];
@@ -128,6 +129,7 @@ function project(el) {
 }
 
 export default async function handler(req, res) {
+  if (!guard(req, res)) return;
   try {
     const data = await loadOverpassDataset({ id: 'smelters', query: QUERY, project });
     res.setHeader('Cache-Control', 'public, s-maxage=86400, stale-while-revalidate=86400');

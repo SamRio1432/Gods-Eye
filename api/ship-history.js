@@ -9,10 +9,12 @@
 // IndexedDB-accumulated history.
 
 import { shipDb, shipDbReady, ensureShipSchema } from './_ship-db.js';
+import { guard } from './_security.js';
 
 export const config = { runtime: 'nodejs', maxDuration: 15 };
 
 export default async function handler(req, res) {
+  if (!guard(req, res)) return;
   const mmsiRaw = (req.query?.mmsi || '').toString().trim();
   const mmsi = parseInt(mmsiRaw, 10);
   if (!Number.isInteger(mmsi) || mmsi <= 0) {

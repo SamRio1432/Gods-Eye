@@ -7,6 +7,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { guard } from './_security.js';
 
 export const config = { runtime: 'nodejs', maxDuration: 10 };
 
@@ -21,6 +22,7 @@ function load() {
 }
 
 export default function handler(req, res) {
+  if (!guard(req, res)) return;
   try {
     const data = load();
     // Short CDN cache (5 min) with long stale-while-revalidate (7d) —

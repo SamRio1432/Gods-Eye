@@ -5,6 +5,8 @@
 
 export const config = { runtime: 'nodejs', maxDuration: 15 };
 
+import { guard } from './_security.js';
+
 const SOURCE_URL = 'https://www.submarinecablemap.com/api/v3/cable/cable-geo.json';
 const TTL_MS = 6 * 60 * 60 * 1000;
 

@@ -22,6 +22,8 @@
 
 export const config = { runtime: 'nodejs', maxDuration: 60 };
 
+import { guard } from './_security.js';
+
 const CACHE_TTL_MS = 30 * 60 * 1000;   // FIRMS updates ~3×/day; 30 min is generous
 let cache = null;
 

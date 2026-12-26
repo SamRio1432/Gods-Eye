@@ -14,6 +14,7 @@
 import { parseCsvLine } from './_csv.js';
 
 export const config = { runtime: 'nodejs', maxDuration: 30 };
+import { guard } from './_security.js';
 
 const SOURCE_URL = 'https://raw.githubusercontent.com/wri/global-power-plant-database/master/output_database/global_power_plant_database.csv';
 const MIN_MW = 100;
@@ -59,6 +60,7 @@ async function loadFleet() {
 }
 
 export default async function handler(req, res) {
+  if (!guard(req, res)) return;
   try {
     const now = Date.now();
     if (!cached || now - cachedAt > TTL_MS) {

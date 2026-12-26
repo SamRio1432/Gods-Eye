@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 export const config = { runtime: 'nodejs', maxDuration: 10 };
+import { guard } from './_security.js';
 
 let cached = null;
 
@@ -18,6 +19,7 @@ function load() {
 }
 
 export default function handler(req, res) {
+  if (!guard(req, res)) return;
   try {
     const lng = load();
     res.setHeader('Cache-Control', 'public, s-maxage=86400, stale-while-revalidate=86400');

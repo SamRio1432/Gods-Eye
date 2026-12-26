@@ -23,6 +23,8 @@ export const config = { runtime: 'nodejs', maxDuration: 10 };
 
 const ADSBDB_BASE = 'https://api.adsbdb.com/v0/aircraft/';
 
+import { guard } from './_security.js';
+
 const cache = new Map();    // hex → { t, data | null }
 const CACHE_TTL = 7 * 24 * 60 * 60 * 1000;
 const NEG_CACHE_TTL = 60 * 60 * 1000;
@@ -59,6 +61,7 @@ async function fetchAdsbdb(hex) {
 }
 
 export default async function handler(req, res) {
+  if (!guard(req, res)) return;
   const hex = (req.query?.hex || '').toString().toLowerCase().trim();
   if (!/^[a-f0-9]{6}$/.test(hex)) {
     res.status(400).json({ error: 'hex must be 6 hex chars' });

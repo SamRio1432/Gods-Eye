@@ -14,6 +14,7 @@
 // particle-advection engine can consume it unchanged.
 
 export const config = { runtime: 'nodejs', maxDuration: 60 };
+import { guard } from './_security.js';
 
 const LAT_STEP = 5;
 const LON_STEP = 5;
@@ -113,6 +114,7 @@ async function buildGrid() {
 }
 
 export default async function handler(req, res) {
+  if (!guard(req, res)) return;
   const now = Date.now();
   const shouldRefresh = (!cache || now - cache.generatedAt > CACHE_TTL_MS)
                      && now >= nextRefreshAfter;

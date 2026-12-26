@@ -3026,7 +3026,7 @@ function App() {
             row 2: compact stat pill (only top 3 stats shown at this breakpoint)
           On sm+ everything lives on one line. */}
       <div className="absolute top-3 sm:top-4 left-3 sm:left-4 right-3 sm:right-4 z-30 flex flex-col sm:flex-row items-stretch sm:items-start justify-between gap-2 sm:gap-3 pointer-events-none">
-        <div className="flex items-center justify-between gap-2 pointer-events-auto min-w-0 sm:flex-wrap order-1">
+        <div className="flex items-center gap-2 pointer-events-auto min-w-0 flex-wrap sm:flex-wrap order-1 sm:justify-between">
           <div className="glass rounded-full pl-3 pr-3 sm:pr-4 py-2 flex items-center gap-2 shrink-0">
             {/* Brand mark — vector eye matching the favicon. Aspect 3:2
                 so the almond doesn't look squished. Outer almond + iris
@@ -3129,7 +3129,7 @@ function App() {
       </div>
 
       {/* Bottom controls */}
-      <div className="absolute bottom-4 inset-x-0 z-10 flex flex-col items-center gap-3 pointer-events-none px-2">
+      <div className="absolute bottom-8 sm:bottom-4 inset-x-0 z-10 flex flex-col items-center gap-3 pointer-events-none px-2">
         {TWEAK_DEFAULTS.showTicker && (
           // Width scales up on larger viewports — more entries visible at
           // once on desktop without forcing the user to wait for the

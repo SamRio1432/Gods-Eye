@@ -6,11 +6,13 @@
 // the fields the UI actually uses.
 
 export const config = { runtime: 'nodejs', maxDuration: 15 };
+import { guard } from './_security.js';
 
 const TTL_MS = 5 * 60 * 1000;
 let cache = { ts: 0, data: null };
 
 export default async function handler(req, res) {
+  if (!guard(req, res)) return;
   const now = Date.now();
   if (cache.data && now - cache.ts < TTL_MS) {
     res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=60');

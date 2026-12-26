@@ -10,6 +10,7 @@
 // an auth-less server-reachable source.
 
 import { loadOverpassDataset } from './_overpass.js';
+import { guard } from './_security.js';
 
 export const config = { runtime: 'nodejs', maxDuration: 90 };
 
