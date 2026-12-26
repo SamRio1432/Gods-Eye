@@ -28,9 +28,13 @@ const ALLOWED_ORIGINS = new Set([
 ]);
 
 // Real client IP, accounting for Vercel's proxy chain.
-// Vercel's edge APPENDS the connecting client's IP to x-forwarded-for
-// (it does not replace or prepend), so the rightmost value is the one
-// Vercel added and is trustworthy. The first value may be client-spoofed.
+// Per Vercel's request-headers documentation, Vercel OVERWRITES
+// x-forwarded-for with the public IP of the client and does not forward
+// external IPs (to prevent IP spoofing). The header therefore contains a
+// single IP set by Vercel's edge — not a comma-separated list. Taking the
+// last entry is correct (it returns the only entry) and is defensive
+// against any future proxy chain that might append additional IPs.
+// Source: https://vercel.com/docs/headers/request-headers#x-forwarded-for
 function clientIp(req) {
   const fwd = req.headers['x-forwarded-for'];
   if (fwd) {

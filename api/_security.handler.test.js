@@ -134,6 +134,29 @@ async function testStaticHandlers() {
         assert.strictEqual(res.statusCode, 200, `${name}: no-origin status`);
       }
     );
+
+    // OPTIONS with disallowed origin → 403 with security headers
+    await check(`${name}: OPTIONS disallowed origin 403`, null, handler,
+      mkReq({ method: 'OPTIONS', url: `/api/${name}`, origin: 'https://evil.example.com' }),
+      mkRes(),
+      (res) => {
+        assert.strictEqual(res.statusCode, 403, `${name}: preflight disallowed 403`);
+        assert.strictEqual(res.body.error, 'origin not allowed', `${name}: preflight disallowed message`);
+        assert.strictEqual(res.headers['X-Content-Type-Options'], 'nosniff', `${name}: preflight disallowed nosniff`);
+        assert.strictEqual(res.headers['X-Frame-Options'], 'DENY', `${name}: preflight disallowed DENY`);
+      }
+    );
+
+    // OPTIONS with no Origin header → 204 with security headers (no CORS)
+    await check(`${name}: OPTIONS no-origin 204`, null, handler,
+      mkReq({ method: 'OPTIONS', url: `/api/${name}`, origin: null }),
+      mkRes(),
+      (res) => {
+        assert.strictEqual(res.statusCode, 204, `${name}: preflight no-origin status`);
+        assert.strictEqual(res.headers['X-Content-Type-Options'], 'nosniff', `${name}: preflight no-origin nosniff`);
+        assert.strictEqual(res.headers['X-Frame-Options'], 'DENY', `${name}: preflight no-origin DENY`);
+      }
+    );
   }
 }
 
