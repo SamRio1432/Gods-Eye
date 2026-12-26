@@ -2623,7 +2623,7 @@ function App() {
     // plant locations >100 MW) that change on a scale of months, so no
     // point in refetching them with the 90-second live-data cycle.
     fetchSubmarineCables().then(c => { if (alive) setData(d => ({ ...d, cables: c })); });
-    fetchNuclearReactors().then(r => { if (alive) setData(d => ({ ...d, reactors: r })); });
+    fetchNuclearReactors().then(r => { if (alive) setData(d => ({ ...d, reactors: r })); }).catch(() => {});
     fetchPowerPlants().then(p => { if (alive) setData(d => ({ ...d, plants: p })); });
     if (typeof window.fetchFabs === 'function') window.fetchFabs().then(f => { if (alive) setData(d => ({ ...d, fabs: f })); });
     if (typeof window.fetchRefineries === 'function') window.fetchRefineries().then(x => { if (alive) setData(d => ({ ...d, refineries: x })); });

@@ -1022,7 +1022,11 @@ function Globe({
         window.countryPolygonFeatures = feats;
         window.dispatchEvent(new CustomEvent('ge-countries-ready'));
         dirtyBase.current = true;
-      } catch (e) { console.warn('countries topo fail', e); }
+      } catch (e) {
+        console.warn('countries topo fail', e);
+        window.countryPolygonFeatures = [];
+        try { window.dispatchEvent(new CustomEvent('ge-countries-ready')); } catch {}
+      }
 
       // Hit-test dataset — Natural Earth 50m has names and lake holes, so
       // clicks inside lakes resolve to the lake (not the surrounding country)
