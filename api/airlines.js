@@ -16,7 +16,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { guard } from './_security.js';
+import { guard, handleCorsPreflight } from './_security.js';
 
 export const config = { runtime: 'nodejs', maxDuration: 10 };
 
@@ -31,6 +31,7 @@ function load() {
 }
 
 export default function handler(req, res) {
+  if (handleCorsPreflight(req, res)) return;
   if (!guard(req, res)) return;
   try {
     const airlines = load();

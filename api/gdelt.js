@@ -26,7 +26,7 @@
 import zlib from 'node:zlib';
 
 export const config = { runtime: 'nodejs', maxDuration: 30 };
-import { guard } from './_security.js';
+import { guard, handleCorsPreflight } from './_security.js';
 
 const LASTUPDATE = 'http://data.gdeltproject.org/gdeltv2/lastupdate.txt';
 const SLOT_COUNT = 32;                        // 32 × 15 min = 8 hours
@@ -346,6 +346,7 @@ async function loadHotspots() {
 }
 
 export default async function handler(req, res) {
+  if (handleCorsPreflight(req, res)) return;
   if (!guard(req, res)) return;
   try {
     if (!cached || Date.now() - cachedAt > TTL_MS) {
@@ -355,6 +356,6 @@ export default async function handler(req, res) {
     res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=300');
     return res.status(200).json(cached);
   } catch (err) {
-    return res.status(502).json({ error: 'gdelt-failed', message: String(err) });
+    return res.status(502).json({ error: 'gdelt-failed' });
   }
 }

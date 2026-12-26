@@ -17,7 +17,7 @@
 // hyperscaler regions get status info here.
 
 export const config = { runtime: 'nodejs', maxDuration: 30 };
-import { guard } from './_security.js';
+import { guard, handleCorsPreflight } from './_security.js';
 
 const CACHE_TTL = 5 * 60 * 1000;    // 5 min — status feeds update fast
 let cache = null;
@@ -270,6 +270,7 @@ async function buildList() {
 }
 
 export default async function handler(req, res) {
+  if (handleCorsPreflight(req, res)) return;
   if (!guard(req, res)) return;
   const now = Date.now();
   if (!cache || now - cache.generatedAt > CACHE_TTL) {

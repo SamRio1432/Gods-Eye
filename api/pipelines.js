@@ -14,7 +14,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 export const config = { runtime: 'nodejs', maxDuration: 10 };
-import { guard } from './_security.js';
+import { guard, handleCorsPreflight } from './_security.js';
 
 let cached = null;
 
@@ -27,6 +27,7 @@ function load() {
 }
 
 export default function handler(req, res) {
+  if (handleCorsPreflight(req, res)) return;
   if (!guard(req, res)) return;
   try {
     const pipelines = load();
@@ -37,6 +38,6 @@ export default function handler(req, res) {
       features: pipelines,
     });
   } catch (e) {
-    res.status(500).json({ error: String(e?.message || e) });
+    res.status(500).json({ error: 'internal error' });
   }
 }

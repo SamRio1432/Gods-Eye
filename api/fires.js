@@ -22,7 +22,7 @@
 
 export const config = { runtime: 'nodejs', maxDuration: 60 };
 
-import { guard } from './_security.js';
+import { guard, handleCorsPreflight } from './_security.js';
 
 const CACHE_TTL_MS = 30 * 60 * 1000;   // FIRMS updates ~3×/day; 30 min is generous
 let cache = null;
@@ -107,12 +107,13 @@ async function fetchFires(key) {
 }
 
 export default async function handler(req, res) {
+  if (handleCorsPreflight(req, res)) return;
+  if (!guard(req, res)) return;
   const key = process.env.FIRMS_MAP_KEY;
   if (!key) {
     res.setHeader('Cache-Control', 'public, s-maxage=3600');
     res.status(503).json({
       error: 'firms auth required',
-      detail: 'Set FIRMS_MAP_KEY — free key from https://firms.modaps.eosdis.nasa.gov/api/map_key/',
       auth_required: true,
     });
     return;

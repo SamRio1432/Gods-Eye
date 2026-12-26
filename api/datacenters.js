@@ -16,7 +16,7 @@
 // source ∈ { 'peeringdb' | 'hyperscaler' }
 
 export const config = { runtime: 'nodejs', maxDuration: 30 };
-import { guard } from './_security.js';
+import { guard, handleCorsPreflight } from './_security.js';
 
 const CACHE_TTL = 24 * 3600 * 1000;
 let cache = null;
@@ -318,13 +318,14 @@ async function buildList() {
 }
 
 export default async function handler(req, res) {
+  if (handleCorsPreflight(req, res)) return;
   if (!guard(req, res)) return;
   const now = Date.now();
   if (!cache || now - cache.generatedAt > CACHE_TTL) {
     try { cache = await buildList(); }
     catch (e) {
       console.warn('[datacenters] build failed:', e.message);
-      if (!cache) { res.status(503).json({ error: 'datacenters unavailable', detail: e.message }); return; }
+      if (!cache) { res.status(503).json({ error: 'datacenters unavailable' }); return; }
     }
   }
   res.setHeader('Content-Type', 'application/json');

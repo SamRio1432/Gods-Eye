@@ -10,7 +10,7 @@
 // an auth-less server-reachable source.
 
 import { loadOverpassDataset } from './_overpass.js';
-import { guard } from './_security.js';
+import { guard, handleCorsPreflight } from './_security.js';
 
 export const config = { runtime: 'nodejs', maxDuration: 90 };
 
@@ -39,6 +39,8 @@ function project(el) {
 }
 
 export default async function handler(req, res) {
+  if (handleCorsPreflight(req, res)) return;
+  if (!guard(req, res)) return;
   try {
     const data = await loadOverpassDataset({ id: 'dams', query: QUERY, project });
     res.setHeader('Cache-Control', 'public, s-maxage=86400, stale-while-revalidate=86400');
@@ -48,6 +50,6 @@ export default async function handler(req, res) {
       features: data,
     });
   } catch (e) {
-    res.status(500).json({ error: String(e?.message || e) });
+    res.status(500).json({ error: 'overpass failed' });
   }
 }

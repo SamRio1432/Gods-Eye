@@ -6,12 +6,13 @@
 // the fields the UI actually uses.
 
 export const config = { runtime: 'nodejs', maxDuration: 15 };
-import { guard } from './_security.js';
+import { guard, handleCorsPreflight } from './_security.js';
 
 const TTL_MS = 5 * 60 * 1000;
 let cache = { ts: 0, data: null };
 
 export default async function handler(req, res) {
+  if (handleCorsPreflight(req, res)) return;
   if (!guard(req, res)) return;
   const now = Date.now();
   if (cache.data && now - cache.ts < TTL_MS) {

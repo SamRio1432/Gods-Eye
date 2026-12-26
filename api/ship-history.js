@@ -9,11 +9,12 @@
 // IndexedDB-accumulated history.
 
 import { shipDb, shipDbReady, ensureShipSchema } from './_ship-db.js';
-import { guard } from './_security.js';
+import { guard, handleCorsPreflight } from './_security.js';
 
 export const config = { runtime: 'nodejs', maxDuration: 15 };
 
 export default async function handler(req, res) {
+  if (handleCorsPreflight(req, res)) return;
   if (!guard(req, res)) return;
   const mmsiRaw = (req.query?.mmsi || '').toString().trim();
   const mmsi = parseInt(mmsiRaw, 10);
@@ -62,6 +63,6 @@ export default async function handler(req, res) {
     res.status(200).json(out);
   } catch (e) {
     console.warn('[ship-history] query failed:', e.message);
-    res.status(502).json({ error: 'db query failed', detail: e.message });
+    res.status(502).json({ error: 'db query failed' });
   }
 }

@@ -35,7 +35,7 @@ const GROUPS = [
 const URL_FOR = g => `https://celestrak.org/NORAD/elements/gp.php?GROUP=${encodeURIComponent(g)}&FORMAT=tle`;
 const TTL_MS = 2 * 60 * 60 * 1000;
 
-import { guard } from './_security.js';
+import { guard, handleCorsPreflight } from './_security.js';
 
 let cached = null;
 let cachedAt = 0;
@@ -85,6 +85,7 @@ async function load() {
 }
 
 export default async function handler(req, res) {
+  if (handleCorsPreflight(req, res)) return;
   if (!guard(req, res)) return;
   const now = Date.now();
   if (!cached || now - cachedAt > TTL_MS) {

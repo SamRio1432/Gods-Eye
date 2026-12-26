@@ -5,7 +5,7 @@
 
 export const config = { runtime: 'nodejs', maxDuration: 15 };
 
-import { guard } from './_security.js';
+import { guard, handleCorsPreflight } from './_security.js';
 
 const SOURCE_URL = 'https://www.submarinecablemap.com/api/v3/cable/cable-geo.json';
 const TTL_MS = 6 * 60 * 60 * 1000;
@@ -14,6 +14,8 @@ let cached = null;
 let cachedAt = 0;
 
 export default async function handler(req, res) {
+  if (handleCorsPreflight(req, res)) return;
+  if (!guard(req, res)) return;
   try {
     const now = Date.now();
     if (!cached || now - cachedAt > TTL_MS) {
@@ -34,6 +36,6 @@ export default async function handler(req, res) {
     res.setHeader('Cache-Control', 'public, max-age=3600, s-maxage=3600');
     return res.status(200).json(cached);
   } catch (err) {
-    return res.status(502).json({ error: 'fetch-failed', message: String(err) });
+    return res.status(502).json({ error: 'fetch-failed' });
   }
 }

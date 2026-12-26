@@ -5,7 +5,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { guard } from './_security.js';
+import { guard, handleCorsPreflight } from './_security.js';
 
 export const config = { runtime: 'nodejs', maxDuration: 10 };
 
@@ -20,6 +20,8 @@ function load() {
 }
 
 export default function handler(req, res) {
+  if (handleCorsPreflight(req, res)) return;
+  if (!guard(req, res)) return;
   try {
     const fabs = load();
     res.setHeader('Cache-Control', 'public, s-maxage=86400, stale-while-revalidate=86400');
@@ -29,6 +31,6 @@ export default function handler(req, res) {
       features: fabs,
     });
   } catch (e) {
-    res.status(500).json({ error: String(e?.message || e) });
+    res.status(500).json({ error: 'internal error' });
   }
 }

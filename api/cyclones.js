@@ -6,7 +6,7 @@
 // visitors (NHC only reissues advisories ~6-hourly, and the MapServer
 // cone/track queries are slow enough that shared caching is worth it).
 
-import { guard } from './_security.js';
+import { guard, handleCorsPreflight } from './_security.js';
 // Upstream:
 //   1. https://www.nhc.noaa.gov/CurrentStorms.json
 //        → compact list of currently-active storms (Atlantic + E-Pacific
@@ -129,6 +129,8 @@ async function buildCyclones() {
 }
 
 export default async function handler(req, res) {
+  if (handleCorsPreflight(req, res)) return;
+  if (!guard(req, res)) return;
   const now = Date.now();
   const fresh = cache.data && now - cache.ts < TTL_MS;
   if (fresh) {
@@ -139,7 +141,7 @@ export default async function handler(req, res) {
   // so one bad fetch doesn't trigger a flood of retries across visitors.
   if (cache.err && now - cache.ts < NEG_TTL_MS && !cache.data) {
     res.setHeader('Cache-Control', 'public, max-age=30, s-maxage=30');
-    return res.status(502).json({ error: 'upstream-failed', detail: cache.err });
+    return res.status(502).json({ error: 'upstream-failed' });
   }
   try {
     const data = await buildCyclones();
@@ -156,6 +158,6 @@ export default async function handler(req, res) {
       return res.status(200).json(cache.data);
     }
     cache = { ts: now, data: null, err: msg };
-    return res.status(502).json({ error: 'upstream-failed', detail: msg });
+    return res.status(502).json({ error: 'upstream-failed' });
   }
 }

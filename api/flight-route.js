@@ -25,7 +25,7 @@
 //     clients so only the first user pays the ADSBdb round-trip.
 
 export const config = { runtime: 'nodejs', maxDuration: 15 };
-import { guard } from './_security.js';
+import { guard, handleCorsPreflight } from './_security.js';
 
 const ADSBDB_BASE      = 'https://api.adsbdb.com/v0/callsign/';
 const ROUTE_CACHE_TTL  = 10 * 60 * 1000;
@@ -96,6 +96,7 @@ async function fetchRoute(callsign) {
 }
 
 export default async function handler(req, res) {
+  if (handleCorsPreflight(req, res)) return;
   if (!guard(req, res)) return;
   const raw = (req.query?.callsign || '').toString().toUpperCase().trim();
   if (!/^[A-Z0-9]{3,10}$/.test(raw)) {
@@ -126,6 +127,6 @@ export default async function handler(req, res) {
     res.status(200).json(route);
   } catch (e) {
     console.warn('[flight-route] adsbdb fetch failed:', e?.message || e);
-    res.status(502).json({ error: 'adsbdb unavailable', detail: String(e?.message || e) });
+    res.status(502).json({ error: 'adsbdb unavailable' });
   }
 }

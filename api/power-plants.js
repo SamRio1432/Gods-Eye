@@ -14,7 +14,7 @@
 import { parseCsvLine } from './_csv.js';
 
 export const config = { runtime: 'nodejs', maxDuration: 30 };
-import { guard } from './_security.js';
+import { guard, handleCorsPreflight } from './_security.js';
 
 const SOURCE_URL = 'https://raw.githubusercontent.com/wri/global-power-plant-database/master/output_database/global_power_plant_database.csv';
 const MIN_MW = 100;
@@ -60,6 +60,7 @@ async function loadFleet() {
 }
 
 export default async function handler(req, res) {
+  if (handleCorsPreflight(req, res)) return;
   if (!guard(req, res)) return;
   try {
     const now = Date.now();
@@ -70,6 +71,6 @@ export default async function handler(req, res) {
     res.setHeader('Cache-Control', 'public, max-age=3600, s-maxage=3600');
     return res.status(200).json(cached);
   } catch (err) {
-    return res.status(502).json({ error: 'fetch-failed', message: String(err) });
+    return res.status(502).json({ error: 'fetch-failed' });
   }
 }

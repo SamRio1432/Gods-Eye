@@ -5,7 +5,7 @@
 // browsers share the data.
 
 export const config = { runtime: 'nodejs', maxDuration: 60 };
-import { guard } from './_security.js';
+import { guard, handleCorsPreflight } from './_security.js';
 
 // 5° global grid. 36 lat rows × 72 lon cols = 2 592 points. Chunked into
 // batches of ~900 for the multi-location API (URL length + response size).
@@ -132,6 +132,7 @@ async function buildGrid() {
 }
 
 export default async function handler(req, res) {
+  if (handleCorsPreflight(req, res)) return;
   if (!guard(req, res)) return;
   const now = Date.now();
   const shouldRefresh = (!cache || now - cache.generatedAt > CACHE_TTL_MS)
@@ -144,7 +145,7 @@ export default async function handler(req, res) {
       console.warn('[wind] refresh failed:', e.message);
       nextRefreshAfter = now + BACKOFF_MS;
       if (!cache) {
-        res.status(503).json({ error: 'wind grid unavailable', detail: e.message });
+        res.status(503).json({ error: 'wind grid unavailable' });
         return;
       }
     }

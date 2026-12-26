@@ -6,7 +6,7 @@
 import { loadOverpassDataset } from './_overpass.js';
 
 export const config = { runtime: 'nodejs', maxDuration: 90 };
-import { guard } from './_security.js';
+import { guard, handleCorsPreflight } from './_security.js';
 
 const QUERY = `
 [out:json][timeout:60];
@@ -33,6 +33,7 @@ function project(el) {
 }
 
 export default async function handler(req, res) {
+  if (handleCorsPreflight(req, res)) return;
   if (!guard(req, res)) return;
   try {
     const data = await loadOverpassDataset({ id: 'mines', query: QUERY, project });
@@ -43,6 +44,6 @@ export default async function handler(req, res) {
       features: data,
     });
   } catch (e) {
-    res.status(500).json({ error: String(e?.message || e) });
+    res.status(500).json({ error: 'internal error' });
   }
 }

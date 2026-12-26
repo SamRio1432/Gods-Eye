@@ -7,10 +7,11 @@
 // Rate limiting is per warm instance (module-level Map). Vercel may run many
 // instances, so this is a per-instance soft cap — defense in depth, not a
 // hard global guarantee. Pair with Vercel platform-level rate limiting for
-// production hardening.
+// production hardening (vercel.json rate limits or a WAF in front).
 
 // In-memory rate-limit state: key -> { count, resetAt }
-// Key format: `${ip}:${path}` (e.g. "1.2.3.4:/api/ship-history")
+// Key format: `${ip}:${pathname}` — query parameters are deliberately
+// stripped so that ?mmsi=1 and ?mmsi=2 share the same bucket per endpoint.
 const LIMITS = new Map();
 
 // Defaults: 30 requests per 60-second window per IP per endpoint.
@@ -35,11 +36,20 @@ function clientIp(req) {
   return req.socket?.remoteAddress || 'unknown';
 }
 
+// Extract the pathname without query string, so rate limits are scoped by
+// endpoint not by individual query parameters (which would allow bypass
+// via ?mmsi=1 vs ?mmsi=2).
+function pathname(req) {
+  const u = req.url || '';
+  const q = u.indexOf('?');
+  return q >= 0 ? u.slice(0, q) : u;
+}
+
 // Returns { allowed, remaining, resetAt }. Caller should reject with 429
 // when !allowed.
 export function rateLimit(req, { limit = DEFAULT_LIMIT, windowMs = DEFAULT_WINDOW_MS } = {}) {
   const ip = clientIp(req);
-  const key = `${ip}:${req.url}`;
+  const key = `${ip}:${pathname(req)}`;
   const now = Date.now();
   const hit = LIMITS.get(key);
 
@@ -64,9 +74,34 @@ export function setSecurityHeaders(res) {
   res.setHeader('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none';");
 }
 
-// Set CORS headers. Returns false (and sets a 403) when the origin is not
-// allowed; caller should return early. Returns true when CORS is set (or
-// no Origin header was sent — e.g. curl / server-to-server).
+// Handle CORS preflight (OPTIONS) requests. Returns true when a preflight
+// response was fully written (caller should return early). Returns false for
+// non-OPTIONS requests so normal processing continues.
+export function handleCorsPreflight(req, res) {
+  if (req.method !== 'OPTIONS') return false;
+  const origin = req.headers.origin;
+  if (origin && ALLOWED_ORIGINS.has(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+    res.setHeader('Access-Control-Max-Age', '86400');
+    res.setHeader('Vary', 'Origin');
+  }
+  res.setHeader('Content-Length', '0');
+  res.status(204).end();
+  return true;
+}
+
+// Set CORS headers on actual requests. Returns false (and sets a 403) when
+// the origin is not allowed; caller should return early. Returns true when
+// CORS is set (or no Origin header was sent — e.g. curl / server-to-server).
+//
+// NOTE: Requests without an Origin header are allowed because this API is
+// same-origin with the website (api/ on gods-eye-phi.vercel.app); same-origin
+// browser fetches do not always send an Origin header, and rejecting them
+// would break the app. This is a known gap — full protection requires
+// proper authentication, which is out of scope for this change. Rate
+// limiting still applies to no-Origin requests.
 export function setCorsHeaders(req, res) {
   const origin = req.headers.origin;
   if (!origin) return true; // no origin header: non-browser client, allow
@@ -86,9 +121,17 @@ export function jsonError(res, status, message) {
   res.status(status).json({ error: message });
 }
 
-// Wrapper: run rate limit + CORS + security headers before the handler.
-// Returns false if the request was rejected (caller should return early).
+// Replace an Error with a safe, user-facing message. Internal details are
+// logged server-side (by the caller) but never returned to the client.
+export function sanitizeError(e) {
+  return { error: 'internal error' };
+}
+
+// Wrapper: run CORS preflight check + rate limit + CORS + security headers
+// before the handler. Returns false if the request was rejected (caller
+// should return early).
 export function guard(req, res, { rateLimited = true } = {}) {
+  // CORS preflight is handled by handleCorsPreflight before guard is called.
   setSecurityHeaders(res);
   if (!setCorsHeaders(req, res)) return false;
   if (rateLimited) {
@@ -105,4 +148,4 @@ export function guard(req, res, { rateLimited = true } = {}) {
   return true;
 }
 
-export { DEFAULT_LIMIT, DEFAULT_WINDOW_MS, clientIp };
+export { DEFAULT_LIMIT, DEFAULT_WINDOW_MS, clientIp, pathname };
