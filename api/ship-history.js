@@ -26,7 +26,6 @@ export default async function handler(req, res) {
     res.setHeader('Cache-Control', 'public, s-maxage=3600');
     res.status(503).json({
       error: 'ship history db unavailable',
-      detail: 'Install Neon Postgres via the Vercel Marketplace to enable server-side history.',
       auth_required: true,
     });
     return;

@@ -28,9 +28,15 @@ const ALLOWED_ORIGINS = new Set([
 ]);
 
 // Real client IP, accounting for Vercel's proxy chain.
+// Vercel's edge APPENDS the connecting client's IP to x-forwarded-for
+// (it does not replace or prepend), so the rightmost value is the one
+// Vercel added and is trustworthy. The first value may be client-spoofed.
 function clientIp(req) {
   const fwd = req.headers['x-forwarded-for'];
-  if (fwd) return String(fwd).split(',')[0].trim();
+  if (fwd) {
+    const parts = String(fwd).split(',').map(p => p.trim()).filter(Boolean);
+    return parts[parts.length - 1];
+  }
   const real = req.headers['x-real-ip'];
   if (real) return String(real).trim();
   return req.socket?.remoteAddress || 'unknown';
@@ -77,16 +83,29 @@ export function setSecurityHeaders(res) {
 // Handle CORS preflight (OPTIONS) requests. Returns true when a preflight
 // response was fully written (caller should return early). Returns false for
 // non-OPTIONS requests so normal processing continues.
+//
+// OPTIONS responses carry the same security headers as real responses, and
+// disallowed origins are rejected with 403 (consistent with setCorsHeaders).
 export function handleCorsPreflight(req, res) {
   if (req.method !== 'OPTIONS') return false;
+  setSecurityHeaders(res);
   const origin = req.headers.origin;
-  if (origin && ALLOWED_ORIGINS.has(origin)) {
-    res.setHeader('Access-Control-Allow-Origin', origin);
-    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
-    res.setHeader('Access-Control-Max-Age', '86400');
-    res.setHeader('Vary', 'Origin');
+  if (!origin) {
+    // No Origin header: non-browser preflight, allow with empty CORS.
+    res.setHeader('Content-Length', '0');
+    res.status(204).end();
+    return true;
   }
+  if (!ALLOWED_ORIGINS.has(origin)) {
+    res.setHeader('Content-Type', 'application/json');
+    res.status(403).json({ error: 'origin not allowed' });
+    return true;
+  }
+  res.setHeader('Access-Control-Allow-Origin', origin);
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  res.setHeader('Access-Control-Max-Age', '86400');
+  res.setHeader('Vary', 'Origin');
   res.setHeader('Content-Length', '0');
   res.status(204).end();
   return true;

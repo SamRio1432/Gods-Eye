@@ -120,10 +120,16 @@ function mkRes() {
 
 // ---- clientIp ----
 {
-  // x-forwarded-for (first IP in list)
-  const r = req({ ip: '203.0.113.5', headers: { 'x-forwarded-for': '203.0.113.5, 10.0.0.1' } });
-  assert.strictEqual(clientIp(r), '203.0.113.5');
-  console.log('ok: clientIp uses first x-forwarded-for IP');
+  // x-forwarded-for: Vercel APPENDS the real client IP, so the LAST value
+  // is trustworthy. The first value may be client-spoofed.
+  const r = req({ ip: null, headers: { 'x-forwarded-for': '203.0.113.5, 10.0.0.1' } });
+  assert.strictEqual(clientIp(r), '10.0.0.1', 'last x-forwarded-for IP is trustworthy');
+  console.log('ok: clientIp uses last (trustworthy) x-forwarded-for IP');
+
+  // Single IP: first == last == only
+  const r1 = req({ ip: null, headers: { 'x-forwarded-for': '203.0.113.5' } });
+  assert.strictEqual(clientIp(r1), '203.0.113.5');
+  console.log('ok: clientIp handles single x-forwarded-for IP');
 
   // x-real-ip fallback (no x-forwarded-for)
   const r2 = req({ ip: null, headers: { 'x-real-ip': '198.51.100.7' } });
